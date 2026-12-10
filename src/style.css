@@ -296,3 +296,31 @@ tr:hover td{background:#f8f5e9}
  .panel:after{right:12px;top:12px;width:25px}
  .stat-card:after{right:10px;top:8px;font-size:27px}
 }
+
+
+/* 各頁面專屬可愛文青圖案 */
+.topbar h1:after{content:none}
+.topbar h1{position:relative;display:inline-flex;align-items:center;gap:12px}
+.topbar h1:after{
+  display:inline-flex;align-items:center;justify-content:center;
+  width:42px;height:42px;margin:0;border-radius:14px;
+  font-family:"Apple Color Emoji","Segoe UI Emoji",sans-serif;
+  font-size:25px;line-height:1;vertical-align:middle;
+  background:#f7f0d9;box-shadow:0 3px 10px rgba(72,94,113,.07);
+  transform:rotate(5deg);text-shadow:none
+}
+.page-dashboard h1:after{content:"☀️";background:#fbf2d4;transform:rotate(-7deg)}
+.page-purchases h1:after{content:"☕";background:#f4e9df;transform:rotate(6deg)}
+.page-teachingMaterials h1:after{content:"🐱";background:#f7e9eb;transform:rotate(-5deg)}
+.page-budget h1:after{content:"🧮";background:#e6eef4;transform:rotate(5deg)}
+.page-settings h1:after{content:"🎁";background:#f7e9eb;transform:rotate(-6deg)}
+/* 頁面小角落的陪伴圖案，低彩度且不遮擋操作 */
+.page-dashboard .eyebrow:after{content:"  ☺";color:#d6ad55;font-size:15px}
+.page-purchases .eyebrow:after{content:"  ♡";color:#c58d83;font-size:15px}
+.page-teachingMaterials .eyebrow:after{content:"  ฅ";color:#c58d9a;font-size:16px}
+.page-budget .eyebrow:after{content:"  ✎";color:#7191aa;font-size:15px}
+.page-settings .eyebrow:after{content:"  ✧";color:#d3ae55;font-size:15px}
+@media(max-width:700px){
+ .topbar h1{gap:8px}
+ .topbar h1:after{width:35px;height:35px;font-size:21px;border-radius:11px}
+}
