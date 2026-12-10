@@ -366,3 +366,68 @@ tr:hover td{background:#f8f5e9}
 @media(max-width:700px){
   .topbar h1:after{width:40px;height:40px;flex-basis:40px}
 }
+
+
+/* 左側選單：柔和藍色系搭配奶油黃、粉色手繪感點綴 */
+.sidebar{
+  background:
+    radial-gradient(circle at 92% 8%,rgba(255,232,174,.22) 0 34px,transparent 35px),
+    radial-gradient(circle at 4% 52%,rgba(244,204,214,.16) 0 48px,transparent 49px),
+    linear-gradient(160deg,#6f8da7 0%,#587b98 58%,#496b87 100%);
+  overflow:hidden;
+}
+.sidebar:before{
+  content:"✦  ·  ✿";
+  position:absolute;right:17px;top:18px;
+  color:rgba(255,242,203,.7);font-size:17px;letter-spacing:8px;
+  pointer-events:none;transform:rotate(8deg)
+}
+.sidebar:after{
+  content:"☁";
+  position:absolute;right:13px;bottom:104px;
+  color:rgba(255,255,255,.13);font-size:66px;
+  pointer-events:none;line-height:1
+}
+.sidebar .brand{position:relative;z-index:1}
+.sidebar .brand-mark{
+  background:linear-gradient(145deg,#fff1c9,#f8e4e8);
+  color:#587b98;border:2px solid rgba(255,255,255,.7);
+  box-shadow:0 5px 14px rgba(35,65,88,.16)
+}
+.sidebar nav{position:relative;z-index:1;gap:10px}
+.sidebar nav button{
+  position:relative;min-height:48px;padding:12px 13px;
+  border:1px solid transparent;border-radius:14px;
+  transition:transform .18s ease,background .18s ease,border-color .18s ease;
+}
+.sidebar nav button:before{
+  content:"";width:5px;height:5px;border-radius:50%;
+  background:#f5e8b9;position:absolute;left:5px;top:10px;
+  opacity:.9
+}
+.sidebar nav button:nth-child(2):before{background:#f2cbd4}
+.sidebar nav button:nth-child(3):before{background:#d9e8c9}
+.sidebar nav button:nth-child(4):before{background:#f5dfa1}
+.sidebar nav button:nth-child(5):before{background:#e7d9f3}
+.sidebar nav button svg{
+  width:34px;height:34px;padding:8px;border-radius:11px;
+  background:rgba(255,255,255,.13);color:#fff4cf;
+  flex:none
+}
+.sidebar nav button:nth-child(2) svg{background:rgba(244,204,214,.2);color:#ffe0e7}
+.sidebar nav button:nth-child(3) svg{background:rgba(216,232,201,.2);color:#e6f4d9}
+.sidebar nav button:nth-child(4) svg{background:rgba(255,232,174,.2);color:#ffedbd}
+.sidebar nav button:nth-child(5) svg{background:rgba(231,217,243,.2);color:#f0e2ff}
+.sidebar nav button.active,.sidebar nav button:hover{
+  background:rgba(255,250,232,.2);border-color:rgba(255,255,255,.2);
+  box-shadow:0 5px 14px rgba(35,65,88,.12);transform:translateX(2px)
+}
+.sidebar .side-bottom{position:relative;z-index:1}
+.sidebar .role-chip{background:rgba(255,241,201,.18);border:1px solid rgba(255,255,255,.2)}
+.sidebar .logout{position:relative;z-index:1}
+@media(max-width:700px){
+ .sidebar:before,.sidebar:after{display:none}
+ .sidebar nav button{min-height:40px}
+ .sidebar nav button:before{display:none}
+ .sidebar nav button svg{width:32px;height:32px}
+}
