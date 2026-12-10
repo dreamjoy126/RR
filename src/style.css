@@ -471,3 +471,21 @@ tr:hover td{background:#f8f5e9}
  .sidebar nav button{box-shadow:0 2px 7px rgba(35,65,88,.1);border:1px solid rgba(255,255,255,.65)}
  .sidebar nav button.active,.sidebar nav button:hover{transform:none}
 }
+
+
+/* 使用紀錄：操作按鍵固定在表格可視區最右側，不必水平捲動尋找 */
+.table-wrap{position:relative;max-width:100%;overscroll-behavior-x:contain}
+.table-wrap table th:last-child,
+.table-wrap table td:last-child{
+  position:sticky;
+  right:0;
+  z-index:2;
+  min-width:112px;
+  text-align:center;
+  background:#fffefa;
+  box-shadow:-7px 0 12px rgba(66,83,96,.07);
+}
+.table-wrap table th:last-child{z-index:3;background:#f1f5f7}
+.table-wrap table tbody tr:hover td:last-child{background:#fffefa}
+.table-wrap .row-actions{justify-content:center;gap:7px;white-space:nowrap}
+.table-wrap .row-actions button{flex:0 0 auto}
