@@ -431,3 +431,43 @@ tr:hover td{background:#f8f5e9}
  .sidebar nav button:before{display:none}
  .sidebar nav button svg{width:32px;height:32px}
 }
+
+
+/* 左側選單各項目使用不同淺色圓角方框 */
+.sidebar nav{gap:12px}
+.sidebar nav button{
+  color:#405b70;
+  border:1px solid rgba(255,255,255,.72);
+  box-shadow:0 3px 10px rgba(37,65,87,.07);
+  font-weight:600;
+}
+.sidebar nav button:nth-child(1){background:#f8f0d8}
+.sidebar nav button:nth-child(2){background:#f7e7e9}
+.sidebar nav button:nth-child(3){background:#e7f0e4}
+.sidebar nav button:nth-child(4){background:#e5eef5}
+.sidebar nav button:nth-child(5){background:#eee8f5}
+.sidebar nav button:before{left:7px;top:8px;background:#d8b85f}
+.sidebar nav button:nth-child(2):before{background:#d79ba7}
+.sidebar nav button:nth-child(3):before{background:#91aa88}
+.sidebar nav button:nth-child(4):before{background:#789bb5}
+.sidebar nav button:nth-child(5):before{background:#a58bbd}
+.sidebar nav button svg,
+.sidebar nav button:nth-child(n) svg{
+  background:rgba(255,255,255,.72);
+  color:#587b98;
+}
+.sidebar nav button:nth-child(2) svg{color:#b77986}
+.sidebar nav button:nth-child(3) svg{color:#718e6d}
+.sidebar nav button:nth-child(4) svg{color:#587b98}
+.sidebar nav button:nth-child(5) svg{color:#8b76a5}
+.sidebar nav button.active,.sidebar nav button:hover{
+  background:#fffefa;
+  color:#344f65;
+  border-color:rgba(255,255,255,.95);
+  box-shadow:0 6px 16px rgba(35,65,88,.16);
+  transform:translateX(3px);
+}
+@media(max-width:700px){
+ .sidebar nav button{box-shadow:0 2px 7px rgba(35,65,88,.1);border:1px solid rgba(255,255,255,.65)}
+ .sidebar nav button.active,.sidebar nav button:hover{transform:none}
+}
