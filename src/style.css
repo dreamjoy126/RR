@@ -578,3 +578,25 @@ body{
 @media(prefers-reduced-motion:reduce){
   .sidebar:before,.sidebar:after,.sidebar .brand:after{animation:none}
 }
+
+
+/* 使用紀錄每筆資料以不同柔和淺色底區分 */
+.table-wrap tbody tr td{
+  transition:background-color .16s ease;
+}
+.table-wrap tbody tr:nth-child(6n+1) td{background-color:#fff9e9}
+.table-wrap tbody tr:nth-child(6n+2) td{background-color:#fdf0f1}
+.table-wrap tbody tr:nth-child(6n+3) td{background-color:#eff6ec}
+.table-wrap tbody tr:nth-child(6n+4) td{background-color:#edf4f9}
+.table-wrap tbody tr:nth-child(6n+5) td{background-color:#f4eff8}
+.table-wrap tbody tr:nth-child(6n) td{background-color:#eef6f5}
+.table-wrap tbody tr:hover td{
+  filter:brightness(.975);
+}
+.table-wrap tbody tr td:last-child{
+  background-color:inherit;
+  background:inherit;
+}
+.table-wrap tbody tr:hover td:last-child{
+  background:inherit;
+}
