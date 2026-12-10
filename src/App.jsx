@@ -49,7 +49,6 @@ export default function App() {
   const [page, setPage] = useState("dashboard");
   const activeCategory = page === "teachingMaterials" ? "teachingMaterials" : "expense";
   const categoryTitle = activeCategory === "teachingMaterials" ? "教學耗材" : "雜支";
-  const targetInvoiceRecord = items.find(x => (x.category || "expense") === "expense" && String(x.invoiceNo || "").trim().toUpperCase() === "HH73277393");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [authMode, setAuthMode] = useState("login");
@@ -60,6 +59,7 @@ export default function App() {
   const [form, setForm] = useState(blank);
   const [search, setSearch] = useState("");
   const [selectedIds, setSelectedIds] = useState([]);
+  const [selectedMoveIds, setSelectedMoveIds] = useState([]);
   const [year, setYear] = useState(String(new Date().getFullYear()));
   const [budgetInput, setBudgetInput] = useState("");
   const [budgetType, setBudgetType] = useState("補助款");
@@ -259,51 +259,36 @@ export default function App() {
     try { await deleteDoc(doc(db, "purchases", item.id)); } catch (e) { setError(e.message); }
   }
 
-  async function moveLatestFiveToTeachingMaterials() {
+  function toggleMoveSelected(id) {
+    setSelectedMoveIds(current => current.includes(id) ? current.filter(v => v !== id) : [...current, id]);
+  }
+
+  function toggleAllMoveSelected(checked) {
+    setSelectedMoveIds(current => checked
+      ? [...new Set([...current, ...filtered.map(x => x.id)])]
+      : current.filter(id => !filtered.some(x => x.id === id)));
+  }
+
+  async function moveSelectedToTeachingMaterials() {
     if (!isAdmin || busy) return;
-    const latestFive = items
-      .filter(x => (x.category || "expense") === "expense")
-      .sort((a, b) => {
-        const dateCompare = String(b.invoiceDate || b.purchaseDate || "").localeCompare(String(a.invoiceDate || a.purchaseDate || ""));
-        if (dateCompare) return dateCompare;
-        const aCreated = a.createdAt?.toMillis ? a.createdAt.toMillis() : 0;
-        const bCreated = b.createdAt?.toMillis ? b.createdAt.toMillis() : 0;
-        return bCreated - aCreated;
-      })
-      .slice(0, 5);
-    if (latestFive.length < 5) {
-      setError("目前雜支紀錄不足五筆，未進行移動。");
+    const records = filtered.filter(x => selectedMoveIds.includes(x.id) && (x.category || "expense") === "expense");
+    if (!records.length) {
+      setError("請先勾選要移動的雜支紀錄。");
       return;
     }
-    const detail = latestFive.map((x, i) => `${i + 1}. ${x.invoiceDate || x.purchaseDate || "未填日期"}｜${x.invoiceNo || "無發票號碼"}｜${getLines(x).map(v => v.item).filter(Boolean).join("、") || "未填品項"}`).join("\\n");
-    if (!confirm("將依發票日期由新到舊，移動以下五筆雜支紀錄至「教材耗材紀錄」？\\n\\n" + detail + "\\n\\n只會變更分類，不會刪除或修改其他資料。")) return;
+    const detail = records.map((x, i) => `${i + 1}. ${x.invoiceDate || x.purchaseDate || "未填日期"}｜${x.invoiceNo || "無發票號碼"}｜${getLines(x).map(v => v.item).filter(Boolean).join("、") || "未填品項"}`).join("\\n");
+    if (!confirm("確定將勾選的以下 " + records.length + " 筆紀錄移至「教材耗材紀錄」？\\n\\n" + detail + "\\n\\n只會變更分類，不會刪除或修改發票、照片及用途資料。")) return;
     setBusy(true);
     setError("");
     try {
       const batch = writeBatch(db);
-      latestFive.forEach(x => batch.update(doc(db, "purchases", x.id), { category: "teachingMaterials", updatedAt: serverTimestamp() }));
+      records.forEach(x => batch.update(doc(db, "purchases", x.id), { category: "teachingMaterials", updatedAt: serverTimestamp() }));
       await batch.commit();
+      setSelectedMoveIds([]);
       setSelectedIds([]);
-      setError("已將最新五筆雜支紀錄移至「教材耗材紀錄」。");
+      setError("已將勾選的 " + records.length + " 筆紀錄移至「教材耗材紀錄」。");
     } catch (e) {
       setError("移動紀錄失敗：" + e.message);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function moveTargetInvoiceToTeachingMaterials() {
-    if (!isAdmin || !targetInvoiceRecord || busy) return;
-    const itemsText = getLines(targetInvoiceRecord).map(v => v.item).filter(Boolean).join("、") || "未填品項";
-    if (!confirm("確定將發票 HH73277393（" + itemsText + "）移至「教材耗材紀錄」？\n\n只會變更分類，不會刪除或修改發票、照片及用途資料。")) return;
-    setBusy(true);
-    setError("");
-    try {
-      await updateDoc(doc(db, "purchases", targetInvoiceRecord.id), { category: "teachingMaterials", updatedAt: serverTimestamp() });
-      setSelectedIds([]);
-      setError("已將發票 HH73277393 移至「教材耗材紀錄」。");
-    } catch (e) {
-      setError("移動發票 HH73277393 失敗：" + e.message);
     } finally {
       setBusy(false);
     }
@@ -408,7 +393,7 @@ export default function App() {
       {error&&<div className="alert">{error}<button onClick={()=>setError("")}><X size={16}/></button></div>}
       {profile && !profile.role && <div className="alert">尚未設定使用者角色，目前以查詢者權限登入。請管理者在 Firestore 的 users/{user.uid} 文件設定 role。</div>}
       {page==="dashboard"&&<><section className="stats"><div className="stat-card"><span>年度發票金額</span><strong>{money(total)}</strong><small>{year} 年已登錄採購紀錄</small></div><div className="stat-card"><span>採購筆數</span><strong>{filtered.length} 筆</strong><small>依發票日期統計</small></div><div className="stat-card"><span>本年度剩餘經費</span><strong>{money(Number(budget)-total)}</strong><small>核定經費扣除登錄金額</small></div><div className="stat-card"><span>年度核定經費</span><strong>{money(budget)}</strong><small>由年度經費頁面設定</small></div></section><section className="panel"><div className="panel-heading"><div><h2>近期採購紀錄</h2><p>依發票日期排序</p></div><button className="text-button" onClick={()=>setPage("purchases")}>查看全部 →</button></div><PurchaseTable items={filtered.slice(0,5)} onEdit={openEdit} onDelete={removeItem} onWord={downloadWord} canEdit={canEdit} isAdmin={isAdmin}/></section></>}
-      {(page==="purchases"||page==="teachingMaterials")&&<section className="panel"><div className="panel-heading"><div><h2>{categoryTitle}採購紀錄明細</h2><p>依表格欄位登錄用品、照片、用途及擺放地點</p></div><div className="table-tools"><div className="search"><Search size={16}/><input placeholder="搜尋用品、發票、地點…" value={search} onChange={e=>setSearch(e.target.value)}/></div>{isAdmin&&page==="purchases"&&<button className="secondary" onClick={moveLatestFiveToTeachingMaterials} disabled={busy||items.filter(x=>(x.category||"expense")==="expense").length<5}>移動最新五筆至教材耗材</button>}{isAdmin&&page==="purchases"&&targetInvoiceRecord&&<button className="secondary" onClick={moveTargetInvoiceToTeachingMaterials} disabled={busy}>移動發票 HH73277393</button>}<button className="secondary" onClick={downloadSelectedWord} disabled={!selectedIds.some(id=>filtered.some(x=>x.id===id))}><FileDown size={16}/>合併下載 Word（{selectedIds.filter(id=>filtered.some(x=>x.id===id)).length}）</button></div></div><PurchaseTable items={filtered} onEdit={openEdit} onDelete={removeItem} onWord={downloadWord} canEdit={canEdit} isAdmin={isAdmin} selectedIds={selectedIds} onToggleSelected={toggleSelected} allSelected={filtered.length>0&&filtered.every(x=>selectedIds.includes(x.id))} onToggleAll={toggleAllSelected} selectionEnabled/></section>}
+      {(page==="purchases"||page==="teachingMaterials")&&<section className="panel"><div className="panel-heading"><div><h2>{categoryTitle}採購紀錄明細</h2><p>依表格欄位登錄用品、照片、用途及擺放地點</p></div><div className="table-tools"><div className="search"><Search size={16}/><input placeholder="搜尋用品、發票、地點…" value={search} onChange={e=>setSearch(e.target.value)}/></div>{isAdmin&&page==="purchases"&&<button className="primary" onClick={moveSelectedToTeachingMaterials} disabled={busy||!selectedMoveIds.some(id=>filtered.some(x=>x.id===id))}>移動至教材耗材</button>}<button className="secondary" onClick={downloadSelectedWord} disabled={!selectedIds.some(id=>filtered.some(x=>x.id===id))}><FileDown size={16}/>合併下載 Word（{selectedIds.filter(id=>filtered.some(x=>x.id===id)).length}）</button></div></div><PurchaseTable items={filtered} onEdit={openEdit} onDelete={removeItem} onWord={downloadWord} canEdit={canEdit} isAdmin={isAdmin} selectedIds={selectedIds} onToggleSelected={toggleSelected} allSelected={filtered.length>0&&filtered.every(x=>selectedIds.includes(x.id))} onToggleAll={toggleAllSelected} selectionEnabled moveSelectionEnabled={isAdmin&&page==="purchases"} moveSelectedIds={selectedMoveIds} onToggleMoveSelected={toggleMoveSelected} allMoveSelected={filtered.length>0&&filtered.every(x=>selectedMoveIds.includes(x.id))} onToggleAllMoveSelected={toggleAllMoveSelected}/></section>}
       {page==="settings"&&isAdmin&&<section className="panel settings-panel"><div className="panel-heading"><div><h2>採購紀錄選單設定</h2><p>請將每個選項分行輸入，儲存後會套用於新增及編輯紀錄。</p></div></div><div className="settings-grid"><label>採購人名單<textarea rows="8" value={buyerDraft} onChange={e=>setBuyerDraft(e.target.value)} placeholder={"例如：\n王小明\n陳小華"}/><small>每行一位採購人</small></label><label>存放／使用地點名單<textarea rows="8" value={locationDraft} onChange={e=>setLocationDraft(e.target.value)} placeholder={"例如：\n資源教室辦公室\n資源教室諮商室\n活動器材室"}/><small>每行一個地點</small></label></div><div className="settings-actions"><button className="primary" onClick={saveOptions}>儲存選單設定</button></div><div className="account-permissions"><div className="panel-heading"><div><h2>帳號權限管理</h2><p>已登入並建立使用者資料的帳號會列於此處，可調整其使用權限。</p></div></div><div className="table-wrap"><table><thead><tr><th>帳號電子郵件</th><th>使用者識別碼</th><th>目前權限</th><th>調整權限</th></tr></thead><tbody>{userAccounts.map(account=><tr key={account.id}><td><b>{account.email || "未提供電子郵件"}</b></td><td><small>{account.id}</small></td><td>{account.role==="admin"?"管理者":account.role==="staff"?"承辦人":"查詢者"}</td><td><select value={account.role || "viewer"} disabled={account.id===user.uid} onChange={e=>changeUserRole(account,e.target.value)}><option value="viewer">查詢者</option><option value="staff">承辦人</option><option value="admin">管理者</option></select>{account.id===user.uid&&<small>目前登入帳號</small>}</td></tr>)}</tbody></table>{userAccounts.length===0&&<div className="empty">目前尚無可管理的帳號資料</div>}</div><p className="permission-note">新註冊或首次登入的帳號預設為「查詢者」，管理者可再調整為承辦人或管理者。為避免失去系統管理權限，不能直接修改自己的角色。</p></div></section>}{page==="budget"&&<section className="panel budget-panel"><div className="panel-heading"><div><h2>{year} 年度經費</h2><p>依採購紀錄中的發票金額統計</p></div>{isAdmin&&<div className="table-tools"><input type="number" min="2000" max="2100" value={yearDraft} onChange={e=>setYearDraft(e.target.value)} placeholder="新增年度，例如 2031"/><button className="secondary" onClick={addYear}>新增年度</button></div>}</div><div className="year-manage"><h3>年度選單管理</h3><p>所有年度皆可編輯或移除。移除年度只會從年度選單中移除，不會刪除既有採購紀錄或經費資料。</p><div className="year-list">{yearOptions.map(y=><div className={yearEdit?.oldYear===y?"year-item editing":"year-item"} key={y}><div className="year-item-head"><b>{y} 年</b><div className="row-actions"><button type="button" title="編輯年度及核定經費" onClick={()=>startEditYear(y)}><Pencil size={15}/></button><button type="button" title="刪除年度" onClick={()=>deleteYear(y)}><Trash2 size={15}/></button></div></div>{yearEdit?.oldYear===y&&<div className="year-edit-grid"><label>年度<input type="number" min="2000" max="2100" value={yearEdit.year} onChange={e=>setYearEdit(v=>({...v,year:e.target.value}))}/></label><label>補助款核定經費<input type="number" min="0" value={yearEdit.subsidy} onChange={e=>setYearEdit(v=>({...v,subsidy:e.target.value}))}/></label><label>配合款核定經費<input type="number" min="0" value={yearEdit.matching} onChange={e=>setYearEdit(v=>({...v,matching:e.target.value}))}/></label><div className="year-edit-actions"><button type="button" className="primary" onClick={saveYearEdit}>儲存年度及經費</button><button type="button" className="secondary" onClick={()=>setYearEdit(null)}>取消</button></div></div>}</div>)}</div></div><div className="budget-number"><span>核定經費</span><strong>{money(budget)}</strong></div><div className="progress"><i style={{width:Math.min(100,budget?total/budget*100:0)+"%"}}/></div><div className="budget-grid"><div><span>採購發票金額</span><b>{money(total)}</b></div><div><span>採購筆數</span><b>{filtered.length} 筆</b></div><div><span>剩餘經費</span><b>{money(Number(budget)-total)}</b></div></div>{yearBudgets.length>0&&<div className="budget-grid">{yearBudgets.map(x=><div key={x.id}><span>{x.fundType||"補助款"}</span><b>{money(x.amount||0)}</b></div>)}</div>}</section>}
     </main>
     {formOpen&&<div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setFormOpen(false)}}><form className="modal purchase-modal" onSubmit={savePurchase}><div className="modal-head"><div><p className="eyebrow">PURCHASE RECORD</p><h2>{editing?"編輯"+(editing.category==="teachingMaterials"?"教學耗材":"雜支")+"紀錄":"新增"+categoryTitle+"採購紀錄"}</h2></div><button type="button" className="icon-button" onClick={()=>setFormOpen(false)}><X/></button></div>
@@ -436,7 +421,7 @@ export default function App() {
   </div>;
 }
 
-function PurchaseTable({items,onEdit,onDelete,canEdit,isAdmin,onWord,selectedIds=[],onToggleSelected=()=>{},allSelected=false,onToggleAll=()=>{},selectionEnabled=false}) {
+function PurchaseTable({items,onEdit,onDelete,canEdit,isAdmin,onWord,selectedIds=[],onToggleSelected=()=>{},allSelected=false,onToggleAll=()=>{},selectionEnabled=false,moveSelectionEnabled=false,moveSelectedIds=[],onToggleMoveSelected=()=>{},allMoveSelected=false,onToggleAllMoveSelected=()=>{}}) {
   if (!items.length) return <div className="empty">目前沒有採購紀錄，新增第一筆資料吧。</div>;
-  return <div className="table-wrap"><table><thead><tr>{selectionEnabled&&<th><input aria-label="全選採購紀錄" type="checkbox" checked={allSelected} onChange={e=>onToggleAll(e.target.checked)}/></th>}<th>採購人</th><th>發票日期</th><th>發票金額</th><th>發票號碼</th><th>品項明細（名稱／照片／用途／地點）</th><th>操作</th></tr></thead><tbody>{items.map(x=><tr key={x.id}>{selectionEnabled&&<td><input aria-label={"選取發票 "+(x.invoiceNo||x.invoiceDate||"紀錄")} type="checkbox" checked={selectedIds.includes(x.id)} onChange={()=>onToggleSelected(x.id)}/></td>}<td>{x.buyer||"—"}</td><td>{x.invoiceDate||"—"}</td><td className="amount">{money(x.invoiceAmount)}</td><td>{x.invoiceNo||"—"}</td><td><div className="invoice-lines">{getLines(x).map((v,i)=><div className="invoice-line" key={i}><b>{i+1}. {v.item||"—"}</b>{v.photo&&<img className="table-photo" src={v.photo} alt="用品照片"/>}<span>{v.purpose||"—"}</span><small>地點：{v.location||"—"}</small></div>)}</div></td><td><div className="row-actions">{<button title="下載 Word" onClick={()=>onWord(x)}><FileDown size={15}/></button>}{canEdit&&<button title="編輯" onClick={()=>onEdit(x)}><Pencil size={15}/></button>}{isAdmin&&<button title="刪除" onClick={()=>onDelete(x)}><Trash2 size={15}/></button>}</div></td></tr>)}</tbody></table></div>;
+  return <div className="table-wrap"><table><thead><tr>{selectionEnabled&&<th><input aria-label="全選採購紀錄" type="checkbox" checked={allSelected} onChange={e=>onToggleAll(e.target.checked)}/></th>}{moveSelectionEnabled&&<th><input aria-label="全選移動項目" type="checkbox" checked={allMoveSelected} onChange={e=>onToggleAllMoveSelected(e.target.checked)}/> 移動</th>}<th>採購人</th><th>發票日期</th><th>發票金額</th><th>發票號碼</th><th>品項明細（名稱／照片／用途／地點）</th><th>操作</th></tr></thead><tbody>{items.map(x=><tr key={x.id}>{selectionEnabled&&<td><input aria-label={"選取發票 "+(x.invoiceNo||x.invoiceDate||"紀錄")} type="checkbox" checked={selectedIds.includes(x.id)} onChange={()=>onToggleSelected(x.id)}/></td>}{moveSelectionEnabled&&<td><input aria-label={"勾選移動發票 "+(x.invoiceNo||x.invoiceDate||"紀錄")} type="checkbox" checked={moveSelectedIds.includes(x.id)} onChange={()=>onToggleMoveSelected(x.id)}/></td>}<td>{x.buyer||"—"}</td><td>{x.invoiceDate||"—"}</td><td className="amount">{money(x.invoiceAmount)}</td><td>{x.invoiceNo||"—"}</td><td><div className="invoice-lines">{getLines(x).map((v,i)=><div className="invoice-line" key={i}><b>{i+1}. {v.item||"—"}</b>{v.photo&&<img className="table-photo" src={v.photo} alt="用品照片"/>}<span>{v.purpose||"—"}</span><small>地點：{v.location||"—"}</small></div>)}</div></td><td><div className="row-actions">{<button title="下載 Word" onClick={()=>onWord(x)}><FileDown size={15}/></button>}{canEdit&&<button title="編輯" onClick={()=>onEdit(x)}><Pencil size={15}/></button>}{isAdmin&&<button title="刪除" onClick={()=>onDelete(x)}><Trash2 size={15}/></button>}</div></td></tr>)}</tbody></table></div>;
 }
