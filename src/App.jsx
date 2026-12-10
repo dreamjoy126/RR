@@ -380,3 +380,12 @@ export default function App() {
         </section>)}
       </div>
       <p className="photo-note">每個品項可分別上傳照片；照片會自動壓縮後儲存於採購紀錄中，本系統不使用 Firebase Storage；若品項較多，請留意整張發票照片總容量。</p>
+      <div className="modal-foot"><button type="button" className="secondary" onClick={()=>setFormOpen(false)}>取消</button><button className="primary" disabled={busy}>{busy?"儲存中…":"儲存紀錄"}</button></div>
+    </form></div>}
+  </div>;
+}
+
+function PurchaseTable({items,onEdit,onDelete,canEdit,isAdmin,onWord,selectedIds=[],onToggleSelected=()=>{},allSelected=false,onToggleAll=()=>{},selectionEnabled=false}) {
+  if (!items.length) return <div className="empty">目前沒有採購紀錄，新增第一筆資料吧。</div>;
+  return <div className="table-wrap"><table><thead><tr>{selectionEnabled&&<th><input aria-label="全選採購紀錄" type="checkbox" checked={allSelected} onChange={e=>onToggleAll(e.target.checked)}/></th>}<th>採購人</th><th>發票日期</th><th>發票金額</th><th>發票號碼</th><th>品項明細（名稱／照片／用途／地點）</th><th>操作</th></tr></thead><tbody>{items.map(x=><tr key={x.id}>{selectionEnabled&&<td><input aria-label={"選取發票 "+(x.invoiceNo||x.invoiceDate||"紀錄")} type="checkbox" checked={selectedIds.includes(x.id)} onChange={()=>onToggleSelected(x.id)}/></td>}<td>{x.buyer||"—"}</td><td>{x.invoiceDate||"—"}</td><td className="amount">{money(x.invoiceAmount)}</td><td>{x.invoiceNo||"—"}</td><td><div className="invoice-lines">{getLines(x).map((v,i)=><div className="invoice-line" key={i}><b>{i+1}. {v.item||"—"}</b>{v.photo&&<img className="table-photo" src={v.photo} alt="用品照片"/>}<span>{v.purpose||"—"}</span><small>地點：{v.location||"—"}</small></div>)}</div></td><td><div className="row-actions">{<button title="下載 Word" onClick={()=>onWord(x)}><FileDown size={15}/></button>}{canEdit&&<button title="編輯" onClick={()=>onEdit(x)}><Pencil size={15}/></button>}{isAdmin&&<button title="刪除" onClick={()=>onDelete(x)}><Trash2 size={15}/></button>}</div></td></tr>)}</tbody></table></div>;
+}
