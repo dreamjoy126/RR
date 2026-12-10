@@ -121,6 +121,11 @@ export default function App() {
   const buyerOptions = optionDoc?.buyerOptions || [];
   const locationOptions = optionDoc?.locationOptions || [];
   const yearOptions = [...new Set((Array.isArray(optionDoc?.yearOptions) ? optionDoc.yearOptions : ["2026","2027"]).map(String))].sort((a,b)=>Number(b)-Number(a));
+  const latestYear = yearOptions[0] || String(new Date().getFullYear());
+
+  useEffect(() => {
+    setYear(latestYear);
+  }, [latestYear]);
 
   useEffect(() => {
     if (!isAdmin || !optionDoc || optionDoc.yearOptionsRestored === true) return;
