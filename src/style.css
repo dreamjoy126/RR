@@ -181,3 +181,74 @@ tr:hover td{background:#faf8f3}
  .stat-card{border-radius:14px}
  .panel{border-radius:14px}
 }
+
+
+/* 藍色主調・奶油黃與柔粉莫蘭迪配色 */
+:root{
+  --ink:#435568;
+  --muted:#8492a0;
+  --paper:#f1f4f7;
+  --paper-deep:#e7edf2;
+  --surface:#fffefa;
+  --sage:#8199ad;
+  --sage-deep:#587b98;
+  --sage-pale:#e6eef4;
+  --clay:#d6a0a8;
+  --clay-pale:#f7e9eb;
+  --blue-gray:#829caf;
+  --line:#dfe7ed;
+  --shadow:0 10px 30px rgba(66,88,108,.07);
+}
+html,body{background:var(--paper);color:var(--ink)}
+::selection{background:#f4e4a9;color:#435568}
+.sidebar{
+  background:linear-gradient(165deg,#6f8da7 0%,#587b98 58%,#496b87 100%);
+  color:#fbfcfd;
+  box-shadow:5px 0 24px rgba(65,91,115,.09)
+}
+.brand-mark,.brand-mark.small{background:#f5e8b9;color:#587b98}
+.brand span,.user-email{color:#e5edf3}
+.sidebar nav button,.logout{color:#eaf0f5}
+.sidebar nav button.active,.sidebar nav button:hover{background:rgba(255,250,229,.2);color:#fff}
+.role-chip{background:rgba(255,250,229,.17);color:#fff;border-color:rgba(255,255,255,.15)}
+.eyebrow{color:#c08b96}
+.topbar h1,.login-card h1{color:#435568}
+.primary{background:#587b98;color:#fff;box-shadow:0 4px 10px rgba(88,123,152,.16)}
+.primary:hover{background:#496b87;box-shadow:0 7px 16px rgba(88,123,152,.2)}
+.secondary{background:#f7e9eb;color:#a16f7a}
+.secondary:hover{background:#f1dce0}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #d6a0a8;outline-offset:2px}
+.stat-card:before{background:#8ba6bc}
+.stat-card:nth-child(4n+2):before{background:#e5c96f}
+.stat-card:nth-child(4n+3):before{background:#d6a0a8}
+.stat-card:nth-child(4n):before{background:#a9b9c6}
+.stat-card strong{color:#587b98}
+.panel-heading h2{color:#435568}
+th{background:#e8eff4;color:#647d91}
+td{border-bottom:1px solid #e9edf0;color:#637384}
+td b{color:#435b70}
+tr:hover td{background:#f8f5e9}
+.amount,.budget-number strong{color:#587b98}
+.row-actions button,.icon-button{background:#edf1f4;color:#587b98}
+.row-actions button:hover,.icon-button:hover{background:#e5edf3;color:#405f79}
+.progress{background:#edf0ed}
+.progress i{background:linear-gradient(90deg,#e7cf83,#6e91ac)}
+.login-wrap,.setup{background:radial-gradient(circle at 15% 12%,#e3edf4 0,transparent 38%),radial-gradient(circle at 90% 85%,#f6e7e9 0,transparent 34%),var(--paper)}
+.login-card,.setup-card,.stat-card,.panel{border-color:var(--line)}
+.login-card input:focus,.modal input:focus,.modal select:focus,.modal textarea:focus,.settings-grid textarea:focus{border-color:#91abc0;outline:2px solid rgba(129,153,173,.16)}
+.modal-backdrop{background:rgba(48,65,80,.55)}
+.photo-upload{border-color:#a9bdcc;background:#f6f9fb}
+.photo-placeholder{color:#829caf}
+.photo-placeholder b{color:#587b98}
+.line-item-card{border-color:#e2e9ee;background:#f8fafb}
+.invoice-line{border-color:#e6ebef;background:#fffefa}
+.settings-grid label{color:#526b80}
+.year-manage{border-color:#e1e8ed;background:#f7f9fa}
+.year-item{border-color:#e1e8ed;background:#fffefa}
+.year-item.editing{background:#f7f9fa}
+.account-permissions{border-top-color:#e1e8ed}
+.alert{background:#fbf3d9;color:#927a3f;border:1px solid #f0e2b3}
+.status.done{background:#e7eff4;color:#587b98}
+.status.pending{background:#fbf2d8;color:#947c42}
+.text-button,.link-button{color:#a16f7a}
+@media(max-width:700px){.sidebar{background:linear-gradient(165deg,#6f8da7,#496b87)}}
