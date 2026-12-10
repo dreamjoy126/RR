@@ -98,7 +98,7 @@ export default function App() {
     const stopUsers = onSnapshot(collection(db, "users"), snap => setUserAccounts(snap.docs.map(d => ({ id: d.id, ...d.data() }))), e => setError("讀取帳號權限失敗：" + e.message));
     return () => stopUsers();
   }, [isAdmin]);
-  const filtered = useMemo(() => items.filter(x => (x.category || "expense") === activeCategory && String(x.invoiceDate || x.purchaseDate || "").startsWith(year) && [x.buyer,x.invoiceNo,...getLines(x).flatMap(v=>[v.item,v.purpose,v.location])].join(" ").toLowerCase().includes(search.toLowerCase())).sort((a,b) => String(b.invoiceDate || b.purchaseDate || "").localeCompare(String(a.invoiceDate || a.purchaseDate || ""))), [items, year, search, activeCategory]);
+  const filtered = useMemo(() => items.filter(x => (x.category || "expense") === activeCategory && String(x.invoiceDate || x.purchaseDate || "").startsWith(year) && [x.buyer,x.invoiceNo,...getLines(x).flatMap(v=>[v.item,v.purpose,v.location])].join(" ").toLowerCase().includes(search.toLowerCase())).sort((a,b) => { const timeA = a.createdAt?.toMillis?.() ?? (a.createdAt?.seconds ? a.createdAt.seconds * 1000 : Number.MAX_SAFE_INTEGER); const timeB = b.createdAt?.toMillis?.() ?? (b.createdAt?.seconds ? b.createdAt.seconds * 1000 : Number.MAX_SAFE_INTEGER); return timeA - timeB; }), [items, year, search, activeCategory]);
   const total = filtered.reduce((s,x) => s + Number(x.invoiceAmount || 0), 0);
   const dashboardSummary = ["expense", "teachingMaterials"].map(category => {
     const label = category === "expense" ? "雜支" : "教材耗材";
