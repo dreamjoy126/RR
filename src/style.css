@@ -252,3 +252,47 @@ tr:hover td{background:#f8f5e9}
 .status.pending{background:#fbf2d8;color:#947c42}
 .text-button,.link-button{color:#a16f7a}
 @media(max-width:700px){.sidebar{background:linear-gradient(165deg,#6f8da7,#496b87)}}
+
+
+/* 可愛文青手繪小插畫點綴：花朵、星星、雲朵與鉛筆 */
+.topbar h1{position:relative;display:inline-block}
+.topbar h1:after{
+  content:"✿";display:inline-block;margin-left:12px;vertical-align:middle;
+  color:#d6a0a8;font-size:.72em;font-weight:400;transform:rotate(-12deg);
+  text-shadow:7px 5px 0 #e8cf83
+}
+.eyebrow{position:relative}
+.eyebrow:before{content:"✧";color:#e5c96f;margin-right:7px;font-size:14px}
+.panel-heading h2:after{
+  content:"  ✦";color:#e0c36c;font-size:.78em;font-weight:400;
+  display:inline-block;transform:rotate(8deg)
+}
+.stat-card{position:relative;isolation:isolate}
+.stat-card:after{
+  position:absolute;right:16px;top:10px;z-index:-1;
+  font-size:34px;line-height:1;opacity:.26;pointer-events:none;
+  font-family:Georgia,serif
+}
+.stat-card:nth-child(4n+1):after{content:"✦";color:#6f91aa;transform:rotate(12deg)}
+.stat-card:nth-child(4n+2):after{content:"☁";color:#d8b95f;font-size:31px}
+.stat-card:nth-child(4n+3):after{content:"✿";color:#d18e9b;transform:rotate(-12deg)}
+.stat-card:nth-child(4n):after{content:"✎";color:#829caf;transform:rotate(18deg)}
+.panel{position:relative}
+.panel:after{
+  content:"";position:absolute;right:19px;top:18px;width:34px;height:9px;
+  border-radius:2px;background:#f1df9f;opacity:.48;transform:rotate(8deg);
+  pointer-events:none
+}
+.brand-mark{position:relative}
+.brand-mark:after{
+  content:"✧";position:absolute;right:-8px;top:-9px;color:#d69ba5;
+  font-size:16px;text-shadow:4px 4px 0 #e8cf83
+}
+.login-card .eyebrow:after{content:"  ☁";color:#8da9bd;font-size:15px}
+.photo-upload{position:relative}
+.photo-upload:after{content:"✿";position:absolute;right:12px;bottom:8px;color:#d6a0a8;opacity:.55;font-size:19px;pointer-events:none}
+@media(max-width:700px){
+ .topbar h1:after{margin-left:7px}
+ .panel:after{right:12px;top:12px;width:25px}
+ .stat-card:after{right:10px;top:8px;font-size:27px}
+}
