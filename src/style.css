@@ -489,3 +489,92 @@ tr:hover td{background:#f8f5e9}
 .table-wrap table tbody tr:hover td:last-child{background:#fffefa}
 .table-wrap .row-actions{justify-content:center;gap:7px;white-space:nowrap}
 .table-wrap .row-actions button{flex:0 0 auto}
+
+
+/* 星星與流星：為介面加入輕柔的星空點綴 */
+body{
+  background-image:
+    radial-gradient(circle at 8% 16%,rgba(238,205,126,.22) 0 2px,transparent 2.8px),
+    radial-gradient(circle at 91% 22%,rgba(177,195,218,.24) 0 2px,transparent 2.8px),
+    radial-gradient(circle at 78% 82%,rgba(238,190,202,.2) 0 2px,transparent 2.8px),
+    radial-gradient(circle at 23% 88%,rgba(190,207,183,.2) 0 1.8px,transparent 2.6px);
+  background-size:100% 100%;
+  background-repeat:no-repeat;
+}
+.sidebar:before{
+  content:"✦  ·  ✧  ⋆";
+  letter-spacing:7px;
+  text-shadow:0 0 9px rgba(255,244,205,.45);
+  animation:starTwinkle 3.8s ease-in-out infinite;
+}
+.sidebar:after{
+  content:"✧";
+  right:24px;
+  bottom:112px;
+  font-size:34px;
+  color:rgba(255,241,198,.72);
+  text-shadow:0 0 12px rgba(255,241,198,.5);
+  animation:starFloat 5s ease-in-out infinite;
+}
+.sidebar .brand:after{
+  content:"";
+  position:absolute;
+  width:42px;
+  height:2px;
+  right:4px;
+  top:9px;
+  border-radius:50%;
+  background:linear-gradient(90deg,transparent,rgba(255,242,199,.9));
+  transform:rotate(-28deg);
+  transform-origin:right center;
+  filter:drop-shadow(0 0 3px rgba(255,242,199,.65));
+  animation:shootingStar 5.8s ease-in-out infinite;
+  pointer-events:none;
+}
+.sidebar nav button{
+  overflow:visible;
+}
+.sidebar nav button:nth-child(odd):after{
+  content:"✦";
+  position:absolute;
+  right:9px;
+  top:5px;
+  color:rgba(190,157,91,.48);
+  font-size:10px;
+  pointer-events:none;
+}
+.sidebar nav button:nth-child(even):after{
+  content:"✧";
+  position:absolute;
+  right:9px;
+  top:5px;
+  color:rgba(174,139,160,.5);
+  font-size:11px;
+  pointer-events:none;
+}
+.page-dashboard .eyebrow:after,
+.page-purchases .eyebrow:after,
+.page-teachingMaterials .eyebrow:after,
+.page-budget .eyebrow:after,
+.page-settings .eyebrow:after{
+  content:"  ✧  ·  ✦";
+  color:#d7b66c;
+  text-shadow:0 0 7px rgba(230,202,137,.35);
+  letter-spacing:3px;
+}
+@keyframes starTwinkle{
+  0%,100%{opacity:.62}
+  50%{opacity:1}
+}
+@keyframes starFloat{
+  0%,100%{transform:translateY(0) rotate(0deg);opacity:.65}
+  50%{transform:translateY(-8px) rotate(14deg);opacity:1}
+}
+@keyframes shootingStar{
+  0%,72%,100%{opacity:0;transform:translate(0,0) rotate(-28deg) scaleX(.35)}
+  78%{opacity:1;transform:translate(-15px,8px) rotate(-28deg) scaleX(1)}
+  84%{opacity:0;transform:translate(-27px,14px) rotate(-28deg) scaleX(.2)}
+}
+@media(prefers-reduced-motion:reduce){
+  .sidebar:before,.sidebar:after,.sidebar .brand:after{animation:none}
+}
