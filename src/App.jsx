@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut } from "firebase/auth";
-import { addDoc, collection, deleteDoc, doc, onSnapshot, query, serverTimestamp, updateDoc, setDoc } from "firebase/firestore";
+import { addDoc, collection, deleteDoc, doc, onSnapshot, query, serverTimestamp, updateDoc, setDoc, writeBatch } from "firebase/firestore";
 import { auth, db, firebaseReady } from "./firebase";
 import { LayoutDashboard, ReceiptText, Wallet, LogOut, Plus, Search, Download, X, Pencil, Trash2, ShieldCheck, ImagePlus, Upload, ClipboardPaste, FileDown } from "lucide-react";
 import { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, ImageRun } from "docx";
@@ -258,6 +258,39 @@ export default function App() {
     try { await deleteDoc(doc(db, "purchases", item.id)); } catch (e) { setError(e.message); }
   }
 
+  async function moveLatestFiveToTeachingMaterials() {
+    if (!isAdmin || busy) return;
+    const latestFive = items
+      .filter(x => (x.category || "expense") === "expense")
+      .sort((a, b) => {
+        const dateCompare = String(b.invoiceDate || b.purchaseDate || "").localeCompare(String(a.invoiceDate || a.purchaseDate || ""));
+        if (dateCompare) return dateCompare;
+        const aCreated = a.createdAt?.toMillis ? a.createdAt.toMillis() : 0;
+        const bCreated = b.createdAt?.toMillis ? b.createdAt.toMillis() : 0;
+        return bCreated - aCreated;
+      })
+      .slice(0, 5);
+    if (latestFive.length < 5) {
+      setError("目前雜支紀錄不足五筆，未進行移動。");
+      return;
+    }
+    const detail = latestFive.map((x, i) => `${i + 1}. ${x.invoiceDate || x.purchaseDate || "未填日期"}｜${x.invoiceNo || "無發票號碼"}｜${getLines(x).map(v => v.item).filter(Boolean).join("、") || "未填品項"}`).join("\\n");
+    if (!confirm("將依發票日期由新到舊，移動以下五筆雜支紀錄至「教材耗材紀錄」？\\n\\n" + detail + "\\n\\n只會變更分類，不會刪除或修改其他資料。")) return;
+    setBusy(true);
+    setError("");
+    try {
+      const batch = writeBatch(db);
+      latestFive.forEach(x => batch.update(doc(db, "purchases", x.id), { category: "teachingMaterials", updatedAt: serverTimestamp() }));
+      await batch.commit();
+      setSelectedIds([]);
+      setError("已將最新五筆雜支紀錄移至「教材耗材紀錄」。");
+    } catch (e) {
+      setError("移動紀錄失敗：" + e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function changeUserRole(account, nextRole) {
     if (!isAdmin || !["admin", "staff", "viewer"].includes(nextRole)) return;
     if (account.id === user.uid) { setError("為避免失去管理權限，無法直接修改目前登入帳號的角色。"); return; }
@@ -357,7 +390,7 @@ export default function App() {
       {error&&<div className="alert">{error}<button onClick={()=>setError("")}><X size={16}/></button></div>}
       {profile && !profile.role && <div className="alert">尚未設定使用者角色，目前以查詢者權限登入。請管理者在 Firestore 的 users/{user.uid} 文件設定 role。</div>}
       {page==="dashboard"&&<><section className="stats"><div className="stat-card"><span>年度發票金額</span><strong>{money(total)}</strong><small>{year} 年已登錄採購紀錄</small></div><div className="stat-card"><span>採購筆數</span><strong>{filtered.length} 筆</strong><small>依發票日期統計</small></div><div className="stat-card"><span>本年度剩餘經費</span><strong>{money(Number(budget)-total)}</strong><small>核定經費扣除登錄金額</small></div><div className="stat-card"><span>年度核定經費</span><strong>{money(budget)}</strong><small>由年度經費頁面設定</small></div></section><section className="panel"><div className="panel-heading"><div><h2>近期採購紀錄</h2><p>依發票日期排序</p></div><button className="text-button" onClick={()=>setPage("purchases")}>查看全部 →</button></div><PurchaseTable items={filtered.slice(0,5)} onEdit={openEdit} onDelete={removeItem} onWord={downloadWord} canEdit={canEdit} isAdmin={isAdmin}/></section></>}
-      {(page==="purchases"||page==="teachingMaterials")&&<section className="panel"><div className="panel-heading"><div><h2>{categoryTitle}採購紀錄明細</h2><p>依表格欄位登錄用品、照片、用途及擺放地點</p></div><div className="table-tools"><div className="search"><Search size={16}/><input placeholder="搜尋用品、發票、地點…" value={search} onChange={e=>setSearch(e.target.value)}/></div><button className="secondary" onClick={downloadSelectedWord} disabled={!selectedIds.some(id=>filtered.some(x=>x.id===id))}><FileDown size={16}/>合併下載 Word（{selectedIds.filter(id=>filtered.some(x=>x.id===id)).length}）</button></div></div><PurchaseTable items={filtered} onEdit={openEdit} onDelete={removeItem} onWord={downloadWord} canEdit={canEdit} isAdmin={isAdmin} selectedIds={selectedIds} onToggleSelected={toggleSelected} allSelected={filtered.length>0&&filtered.every(x=>selectedIds.includes(x.id))} onToggleAll={toggleAllSelected} selectionEnabled/></section>}
+      {(page==="purchases"||page==="teachingMaterials")&&<section className="panel"><div className="panel-heading"><div><h2>{categoryTitle}採購紀錄明細</h2><p>依表格欄位登錄用品、照片、用途及擺放地點</p></div><div className="table-tools"><div className="search"><Search size={16}/><input placeholder="搜尋用品、發票、地點…" value={search} onChange={e=>setSearch(e.target.value)}/></div>{isAdmin&&page==="purchases"&&<button className="secondary" onClick={moveLatestFiveToTeachingMaterials} disabled={busy||items.filter(x=>(x.category||"expense")==="expense").length<5}>移動最新五筆至教材耗材</button>}<button className="secondary" onClick={downloadSelectedWord} disabled={!selectedIds.some(id=>filtered.some(x=>x.id===id))}><FileDown size={16}/>合併下載 Word（{selectedIds.filter(id=>filtered.some(x=>x.id===id)).length}）</button></div></div><PurchaseTable items={filtered} onEdit={openEdit} onDelete={removeItem} onWord={downloadWord} canEdit={canEdit} isAdmin={isAdmin} selectedIds={selectedIds} onToggleSelected={toggleSelected} allSelected={filtered.length>0&&filtered.every(x=>selectedIds.includes(x.id))} onToggleAll={toggleAllSelected} selectionEnabled/></section>}
       {page==="settings"&&isAdmin&&<section className="panel settings-panel"><div className="panel-heading"><div><h2>採購紀錄選單設定</h2><p>請將每個選項分行輸入，儲存後會套用於新增及編輯紀錄。</p></div></div><div className="settings-grid"><label>採購人名單<textarea rows="8" value={buyerDraft} onChange={e=>setBuyerDraft(e.target.value)} placeholder={"例如：\n王小明\n陳小華"}/><small>每行一位採購人</small></label><label>存放／使用地點名單<textarea rows="8" value={locationDraft} onChange={e=>setLocationDraft(e.target.value)} placeholder={"例如：\n資源教室辦公室\n資源教室諮商室\n活動器材室"}/><small>每行一個地點</small></label></div><div className="settings-actions"><button className="primary" onClick={saveOptions}>儲存選單設定</button></div><div className="account-permissions"><div className="panel-heading"><div><h2>帳號權限管理</h2><p>已登入並建立使用者資料的帳號會列於此處，可調整其使用權限。</p></div></div><div className="table-wrap"><table><thead><tr><th>帳號電子郵件</th><th>使用者識別碼</th><th>目前權限</th><th>調整權限</th></tr></thead><tbody>{userAccounts.map(account=><tr key={account.id}><td><b>{account.email || "未提供電子郵件"}</b></td><td><small>{account.id}</small></td><td>{account.role==="admin"?"管理者":account.role==="staff"?"承辦人":"查詢者"}</td><td><select value={account.role || "viewer"} disabled={account.id===user.uid} onChange={e=>changeUserRole(account,e.target.value)}><option value="viewer">查詢者</option><option value="staff">承辦人</option><option value="admin">管理者</option></select>{account.id===user.uid&&<small>目前登入帳號</small>}</td></tr>)}</tbody></table>{userAccounts.length===0&&<div className="empty">目前尚無可管理的帳號資料</div>}</div><p className="permission-note">新註冊或首次登入的帳號預設為「查詢者」，管理者可再調整為承辦人或管理者。為避免失去系統管理權限，不能直接修改自己的角色。</p></div></section>}{page==="budget"&&<section className="panel budget-panel"><div className="panel-heading"><div><h2>{year} 年度經費</h2><p>依採購紀錄中的發票金額統計</p></div>{isAdmin&&<div className="table-tools"><input type="number" min="2000" max="2100" value={yearDraft} onChange={e=>setYearDraft(e.target.value)} placeholder="新增年度，例如 2031"/><button className="secondary" onClick={addYear}>新增年度</button></div>}</div><div className="year-manage"><h3>年度選單管理</h3><p>所有年度皆可編輯或移除。移除年度只會從年度選單中移除，不會刪除既有採購紀錄或經費資料。</p><div className="year-list">{yearOptions.map(y=><div className={yearEdit?.oldYear===y?"year-item editing":"year-item"} key={y}><div className="year-item-head"><b>{y} 年</b><div className="row-actions"><button type="button" title="編輯年度及核定經費" onClick={()=>startEditYear(y)}><Pencil size={15}/></button><button type="button" title="刪除年度" onClick={()=>deleteYear(y)}><Trash2 size={15}/></button></div></div>{yearEdit?.oldYear===y&&<div className="year-edit-grid"><label>年度<input type="number" min="2000" max="2100" value={yearEdit.year} onChange={e=>setYearEdit(v=>({...v,year:e.target.value}))}/></label><label>補助款核定經費<input type="number" min="0" value={yearEdit.subsidy} onChange={e=>setYearEdit(v=>({...v,subsidy:e.target.value}))}/></label><label>配合款核定經費<input type="number" min="0" value={yearEdit.matching} onChange={e=>setYearEdit(v=>({...v,matching:e.target.value}))}/></label><div className="year-edit-actions"><button type="button" className="primary" onClick={saveYearEdit}>儲存年度及經費</button><button type="button" className="secondary" onClick={()=>setYearEdit(null)}>取消</button></div></div>}</div>)}</div></div><div className="budget-number"><span>核定經費</span><strong>{money(budget)}</strong></div><div className="progress"><i style={{width:Math.min(100,budget?total/budget*100:0)+"%"}}/></div><div className="budget-grid"><div><span>採購發票金額</span><b>{money(total)}</b></div><div><span>採購筆數</span><b>{filtered.length} 筆</b></div><div><span>剩餘經費</span><b>{money(Number(budget)-total)}</b></div></div>{yearBudgets.length>0&&<div className="budget-grid">{yearBudgets.map(x=><div key={x.id}><span>{x.fundType||"補助款"}</span><b>{money(x.amount||0)}</b></div>)}</div>}</section>}
     </main>
     {formOpen&&<div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setFormOpen(false)}}><form className="modal purchase-modal" onSubmit={savePurchase}><div className="modal-head"><div><p className="eyebrow">PURCHASE RECORD</p><h2>{editing?"編輯"+(editing.category==="teachingMaterials"?"教學耗材":"雜支")+"紀錄":"新增"+categoryTitle+"採購紀錄"}</h2></div><button type="button" className="icon-button" onClick={()=>setFormOpen(false)}><X/></button></div>
